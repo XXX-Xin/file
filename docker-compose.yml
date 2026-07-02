@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: file_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: file_share
+      MYSQL_USER: file_user
+      MYSQL_PASSWORD: file_pass
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - file_net
+
+  backend:
+    build: ./backend
+    container_name: file_backend
+    restart: always
+    depends_on:
+      - db
+    environment:
+      - MYSQL_USER=file_user
+      - MYSQL_PASSWORD=file_pass
+      - MYSQL_HOST=db
+      - MYSQL_PORT=3306
+      - MYSQL_DATABASE=file_share
+      - JWT_SECRET_KEY=your-secret-key
+      - UPLOAD_FOLDER=/app/uploads
+      - THUMBNAIL_FOLDER=/app/thumbnails
+    volumes:
+      - upload_data:/app/uploads
+      - thumb_data:/app/thumbnails
+    ports:
+      - "5000:5000"
+    networks:
+      - file_net
+
+  frontend:
+    build: ./frontend
+    container_name: file_frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - file_net
+
+volumes:
+  db_data:
+  upload_data:
+  thumb_data:
+
+networks:
+  file_net:
